@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LexGen — Legal Prompt Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy-950: #060D1F;
+      --navy-900: #0B1D3B;
+      --navy-800: #132546;
+      --navy-700: #1C3666;
+      --navy-600: #224080;
+      --navy-400: #3D6EB5;
+      --navy-200: #8AADCF;
+      --char-900: #1A2433;
+      --char-700: #2D3F55;
+      --char-500: #4B6077;
+      --char-300: #7B92A7;
+      --char-100: #C0CEDB;
+      --sil-50:   #F7F9FC;
+      --sil-100:  #EEF2F7;
+      --sil-200:  #DDE4EE;
+      --white:    #FFFFFF;
+      --gold-600: #A67C2A;
+      --gold-500: #C49A38;
+      --gold-400: #D4AE52;
+      --gold-300: #E3C97A;
+      --danger:   #B91C1C;
+      --r-sm: 6px;
+      --r-md: 10px;
+      --r-lg: 14px;
+      --sh-sm: 0 1px 4px rgba(0,0,0,0.08), 0 2px 8px rgba(0,0,0,0.04);
+      --sh-md: 0 4px 16px rgba(0,0,0,0.10), 0 2px 6px rgba(0,0,0,0.06);
+      --sh-lg: 0 10px 32px rgba(0,0,0,0.12), 0 4px 12px rgba(0,0,0,0.07);
+      --t: 0.2s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    html { font-size: 16px; scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--sil-100);
+      color: var(--char-700);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    /* ════════════════════════════════════════
+       HEADER
+    ════════════════════════════════════════ */
+    .site-header {
+      background: linear-gradient(155deg, var(--navy-950) 0%, var(--navy-900) 55%, var(--navy-800) 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Gold gradient bottom border */
+    .site-header::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 2.5px;
+      background: linear-gradient(90deg,
+        transparent 0%,
+        var(--gold-600) 20%,
+        var(--gold-400) 50%,
+        var(--gold-600) 80%,
+        transparent 100%
+      );
+    }
+
+    /* Giant § watermark */
+    .site-header::before {
+      content: '§';
+      position: absolute;
+      right: -10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 12rem;
+      line-height: 1;
+      color: rgba(255,255,255,0.025);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px 32px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hdr-logo {
+      width: 50px; height: 50px;
+      flex-shrink: 0;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(212,174,82,0.35);
+      border-radius: var(--r-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 1.75rem;
+      color: var(--gold-400);
+      animation: glow-pulse 4s ease-in-out infinite;
+    }
+
+    @keyframes glow-pulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(212,174,82,0.1);
+        text-shadow: 0 0 12px rgba(212,174,82,0.3);
+      }
+      50% {
+        box-shadow: 0 0 18px 3px rgba(212,174,82,0.15);
+        text-shadow: 0 0 24px rgba(212,174,82,0.55);
+      }
+    }
+
+    .hdr-txt { display: flex; flex-direction: column; gap: 2px; }
+
+    .hdr-title {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: var(--white);
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+    .hdr-title .acc { color: var(--gold-400); }
+
+    .hdr-sub {
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: var(--navy-200);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    /* ════════════════════════════════════════
+       APP GRID LAYOUT
+    ════════════════════════════════════════ */
+    .app {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 28px 24px 60px;
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* ════════════════════════════════════════
+       CARD COMPONENT
+    ════════════════════════════════════════ */
+    .card {
+      background: var(--white);
+      border-radius: var(--r-lg);
+      border: 1px solid var(--sil-200);
+      box-shadow: var(--sh-sm);
+      overflow: hidden;
+    }
+    .card + .card { margin-top: 20px; }
+
+    .card-hd {
+      padding: 12px 22px;
+      background: linear-gradient(90deg, var(--navy-900) 0%, var(--navy-800) 100%);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      border-bottom: 2px solid var(--gold-500);
+    }
+    .card-hd-ico { font-size: 0.88rem; }
+    .card-hd-txt {
+      font-size: 0.69rem;
+      font-weight: 700;
+      color: var(--white);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .card-bd { padding: 22px; }
+
+    /* ════════════════════════════════════════
+       FORM LAYOUT UTILITIES
+    ════════════════════════════════════════ */
+    .fg { display: flex; flex-direction: column; gap: 6px; }
+    .fg + .fg { margin-top: 14px; }
+    .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .g2 > .fg { margin-top: 0; }
+
+    /* ════════════════════════════════════════
+       LABELS
+    ════════════════════════════════════════ */
+    .lbl {
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: var(--char-700);
+      letter-spacing: 0.02em;
+    }
+    .lbl .req { color: var(--gold-500); margin-left: 2px; }
+    .lbl .opt { color: var(--char-300); font-weight: 400; font-size: 0.68rem; margin-left: 3px; }
+
+    /* ════════════════════════════════════════
+       INPUTS / SELECT / TEXTAREA
+    ════════════════════════════════════════ */
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 9px 13px;
+      border: 1.5px solid var(--sil-200);
+      border-radius: var(--r-sm);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 0.875rem;
+      color: var(--char-700);
+      background-color: var(--sil-50);
+      transition: border-color var(--t), box-shadow var(--t), background-color var(--t);
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    /* Restore native select arrow via background-image */
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%234B6077' d='M5 6L0 0h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 13px center;
+      padding-right: 34px;
+      cursor: pointer;
+    }
+
+    /* Focus — use background-color (not shorthand) so select arrow is preserved */
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    input[type="date"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--navy-600);
+      background-color: var(--white);
+      box-shadow: 0 0 0 3px rgba(34,64,128,0.09);
+    }
+
+    input::placeholder, textarea::placeholder { color: var(--char-100); }
+
+    textarea {
+      resize: vertical;
+      min-height: 96px;
+      line-height: 1.65;
+    }
+
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      opacity: 0.4;
+      cursor: pointer;
+    }
+
+    /* ════════════════════════════════════════
+       VALIDATION
+    ════════════════════════════════════════ */
+    .ferr { font-size: 0.7rem; color: var(--danger); display: none; }
+    .has-err input,
+    .has-err select,
+    .has-err textarea {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(185,28,28,0.07);
+    }
+    .has-err .ferr { display: block; }
+
+    /* ════════════════════════════════════════
+       CHECKBOX GROUP (Sistematika)
+    ════════════════════════════════════════ */
+    .hint-txt {
+      font-size: 0.74rem;
+      color: var(--char-300);
+      margin-bottom: 11px;
+    }
+
+    .cb-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+      gap: 8px;
+    }
+
+    .cb-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 11px;
+      border: 1.5px solid var(--sil-200);
+      border-radius: var(--r-sm);
+      cursor: pointer;
+      transition: border-color var(--t), background-color var(--t);
+      user-select: none;
+    }
+    .cb-wrap:hover {
+      border-color: var(--navy-400);
+      background-color: rgba(34,64,128,0.03);
+    }
+    .cb-wrap:has(input:checked) {
+      border-color: var(--navy-600);
+      background-color: rgba(34,64,128,0.06);
+    }
+
+    /* Native checkbox — override the generic input rules */
+    .cb-wrap input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      min-width: 15px;
+      padding: 0;
+      border-radius: 3px;
+      cursor: pointer;
+      accent-color: var(--navy-700);
+      -webkit-appearance: auto;
+      appearance: auto;
+      background-color: initial;
+      border: initial;
+      box-shadow: none;
+      transition: none;
+    }
+
+    .cb-lbl {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--char-700);
+      line-height: 1.3;
+    }
+
+    /* ════════════════════════════════════════
+       GENERATE BUTTON
+    ════════════════════════════════════════ */
+    .btn-gen {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      margin-top: 18px;
+      padding: 13px 22px;
+      background: linear-gradient(140deg, var(--navy-950) 0%, var(--navy-900) 50%, var(--navy-800) 100%);
+      color: var(--white);
+      border: none;
+      border-radius: var(--r-md);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 0.86rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform var(--t), box-shadow var(--t);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-gen::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(212,174,82,0.22) 0%, rgba(212,174,82,0) 60%);
+      opacity: 0;
+      transition: opacity var(--t);
+    }
+    .btn-gen:hover::before { opacity: 1; }
+    .btn-gen:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 24px rgba(6,13,31,0.4);
+    }
+    .btn-gen:active { transform: translateY(0); box-shadow: none; }
+
+    .btn-gen.stamped { animation: stamp-anim 0.38s ease; }
+
+    @keyframes stamp-anim {
+      0%   { transform: scale(1); }
+      30%  { transform: scale(0.96); }
+      65%  { transform: scale(1.02); }
+      100% { transform: scale(1); }
+    }
+
+    .btn-gen-ico { font-size: 1rem; position: relative; z-index: 1; }
+    .btn-gen-txt { position: relative; z-index: 1; }
+
+    /* ════════════════════════════════════════
+       OUTPUT PANEL
+    ════════════════════════════════════════ */
+    .out-panel { position: sticky; top: 24px; }
+
+    .out-card {
+      background: var(--white);
+      border-radius: var(--r-lg);
+      border: 1.5px solid rgba(196,154,56,0.28);
+      box-shadow: var(--sh-md);
+      overflow: hidden;
+    }
+
+    .out-hd {
+      padding: 12px 20px;
+      background: linear-gradient(90deg, var(--char-900) 0%, var(--char-700) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid var(--gold-500);
+    }
+
+    .out-hd-l { display: flex; align-items: center; gap: 9px; }
+
+    .out-hd-sym {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 1.05rem;
+      color: var(--gold-400);
+    }
+
+    .out-hd-lbl {
+      font-size: 0.69rem;
+      font-weight: 700;
+      color: var(--white);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .out-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      background: rgba(196,154,56,0.16);
+      border: 1px solid rgba(196,154,56,0.32);
+      border-radius: 20px;
+      font-size: 0.61rem;
+      font-weight: 700;
+      color: var(--gold-300);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .out-body { padding: 18px; }
+
+    #outputPrompt {
+      width: 100%;
+      min-height: 450px;
+      padding: 14px 15px;
+      border: 1.5px solid var(--sil-200);
+      border-radius: var(--r-md);
+      font-family: 'JetBrains Mono', 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+      font-size: 0.75rem;
+      line-height: 1.8;
+      color: var(--char-700);
+      background-color: var(--sil-50);
+      resize: vertical;
+      outline: none;
+      cursor: default;
+      white-space: pre-wrap;
+      transition: border-color var(--t);
+    }
+    #outputPrompt:focus { border-color: var(--navy-400); }
+
+    /* ════════════════════════════════════════
+       COPY BUTTON
+    ════════════════════════════════════════ */
+    .btn-copy {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      margin-top: 11px;
+      padding: 10px 18px;
+      background: transparent;
+      border: 1.5px solid var(--gold-500);
+      border-radius: var(--r-sm);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 0.79rem;
+      font-weight: 600;
+      color: var(--gold-500);
+      cursor: pointer;
+      transition: background-color var(--t), color var(--t), border-color var(--t);
+      letter-spacing: 0.04em;
+    }
+    .btn-copy:hover {
+      background-color: var(--gold-500);
+      color: var(--navy-950);
+    }
+    .btn-copy:active { transform: scale(0.98); }
+    .btn-copy.copied {
+      background-color: #ECFDF5;
+      border-color: #059669;
+      color: #065F46;
+    }
+
+    /* ════════════════════════════════════════
+       TOAST NOTIFICATION
+    ════════════════════════════════════════ */
+    .toast {
+      position: fixed;
+      bottom: 26px;
+      right: 26px;
+      padding: 11px 18px;
+      background-color: var(--char-900);
+      color: var(--white);
+      border-radius: var(--r-md);
+      font-size: 0.8rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      box-shadow: var(--sh-lg);
+      z-index: 9999;
+      transform: translateY(16px);
+      opacity: 0;
+      transition:
+        transform 0.3s cubic-bezier(0.4,0,0.2,1),
+        opacity 0.3s cubic-bezier(0.4,0,0.2,1);
+      pointer-events: none;
+      max-width: 340px;
+      border-left: 3px solid var(--gold-500);
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.is-err { border-left-color: var(--danger); }
+
+    /* ════════════════════════════════════════
+       FOOTER
+    ════════════════════════════════════════ */
+    .site-footer {
+      text-align: center;
+      padding: 18px 24px;
+      color: var(--char-300);
+      font-size: 0.72rem;
+      border-top: 1px solid var(--sil-200);
+      background-color: var(--white);
+    }
+
+    /* ════════════════════════════════════════
+       RESPONSIVE
+    ════════════════════════════════════════ */
+    @media (max-width: 920px) {
+      .app { grid-template-columns: 1fr; }
+      .out-panel { position: static; order: -1; }
+    }
+
+    @media (max-width: 560px) {
+      .header-inner { padding: 18px 16px; }
+      .hdr-title { font-size: 1.3rem; }
+      .hdr-logo { width: 42px; height: 42px; font-size: 1.5rem; }
+      .app { padding: 16px 14px 40px; }
+      .card-bd, .out-body { padding: 16px; }
+      .g2 { grid-template-columns: 1fr; }
+      .cb-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ════════════════════ HEADER ════════════════════ -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="hdr-logo">§</div>
+      <div class="hdr-txt">
+        <h1 class="hdr-title">Lex<span class="acc">Gen</span></h1>
+        <p class="hdr-sub">Legal Prompt Generator — Alat Bantu Hukum Berbasis AI</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- ════════════════════ MAIN ════════════════════ -->
+  <main>
+    <div class="app">
+
+      <!-- ─── FORM COLUMN ─── -->
+      <div class="form-col">
+
+        <!-- CARD 1: Identitas Tugas Hukum -->
+        <div class="card">
+          <div class="card-hd">
+            <span class="card-hd-ico">📋</span>
+            <span class="card-hd-txt">Identitas Tugas Hukum</span>
+          </div>
+          <div class="card-bd">
+
+            <div class="g2">
+              <div class="fg" id="grp-jenis">
+                <label class="lbl" for="jenisTugas">Jenis Tugas <span class="req">*</span></label>
+                <select id="jenisTugas">
+                  <option value="">— Pilih Jenis Tugas —</option>
+                  <option>Makalah</option>
+                  <option>Jurnal</option>
+                  <option>Skripsi/Tesis</option>
+                  <option>Legal Opinion</option>
+                  <option>Analisis Putusan</option>
+                  <option>Berkas Sidang</option>
+                  <option>Resume</option>
+                </select>
+                <span class="ferr">Jenis tugas wajib dipilih.</span>
+              </div>
+
+              <div class="fg" id="grp-cabang">
+                <label class="lbl" for="cabangHukum">Cabang Hukum <span class="req">*</span></label>
+                <select id="cabangHukum">
+                  <option value="">— Pilih Cabang Hukum —</option>
+                  <option>Hukum Pidana</option>
+                  <option>Hukum Perdata</option>
+                  <option>HTN/HAN</option>
+                  <option>Hukum Bisnis</option>
+                  <option>Hukum Internasional</option>
+                  <option>Hukum Adat</option>
+                  <option>Hukum Pajak</option>
+                  <option>Kenotariatan</option>
+                </select>
+                <span class="ferr">Cabang hukum wajib dipilih.</span>
+              </div>
+            </div>
+
+            <div class="fg" id="grp-topik" style="margin-top:14px;">
+              <label class="lbl" for="topik">Topik atau Judul Spesifik <span class="req">*</span></label>
+              <input type="text" id="topik"
+                placeholder="Contoh: Analisis Yuridis Pemisahan Kekayaan Negara dalam BUMN Pasca UU No. 16 Tahun 2025...">
+              <span class="ferr">Topik tidak boleh kosong.</span>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- CARD 2: Parameter Yuridis & Referensi -->
+        <div class="card">
+          <div class="card-hd">
+            <span class="card-hd-ico">⚖️</span>
+            <span class="card-hd-txt">Parameter Yuridis &amp; Referensi</span>
+          </div>
+          <div class="card-bd">
+
+            <div class="g2">
+              <div class="fg">
+                <label class="lbl" for="tanggal">Tanggal Acuan <span class="opt">(Cut-off Date)</span></label>
+                <input type="date" id="tanggal">
+              </div>
+              <div class="fg">
+                <label class="lbl" for="batasPanjang">Ketentuan Batas Panjang</label>
+                <input type="text" id="batasPanjang"
+                  placeholder="Contoh: Minimal 15 halaman">
+              </div>
+            </div>
+
+            <div class="g2" style="margin-top:14px;">
+              <div class="fg">
+                <label class="lbl" for="targetBuku">Min. Referensi Buku Hukum</label>
+                <input type="number" id="targetBuku" min="0" placeholder="Contoh: 5">
+              </div>
+              <div class="fg">
+                <label class="lbl" for="targetJurnal">Min. Referensi Jurnal Ilmiah</label>
+                <input type="number" id="targetJurnal" min="0" placeholder="Contoh: 5">
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- CARD 3: Sistematika Penulisan -->
+        <div class="card">
+          <div class="card-hd">
+            <span class="card-hd-ico">📑</span>
+            <span class="card-hd-txt">Sistematika Penulisan</span>
+          </div>
+          <div class="card-bd">
+            <p class="hint-txt">Centang bagian yang disertakan dalam struktur penulisan:</p>
+            <div class="cb-grid">
+              <label class="cb-wrap">
+                <input type="checkbox" name="sistematika" value="Pendahuluan">
+                <span class="cb-lbl">I. Pendahuluan</span>
+              </label>
+              <label class="cb-wrap">
+                <input type="checkbox" name="sistematika" value="Rumusan Masalah">
+                <span class="cb-lbl">II. Rumusan Masalah</span>
+              </label>
+              <label class="cb-wrap">
+                <input type="checkbox" name="sistematika" value="Tinjauan Pustaka">
+                <span class="cb-lbl">III. Tinjauan Pustaka</span>
+              </label>
+              <label class="cb-wrap">
+                <input type="checkbox" name="sistematika" value="Pembahasan">
+                <span class="cb-lbl">IV. Pembahasan</span>
+              </label>
+              <label class="cb-wrap">
+                <input type="checkbox" name="sistematika" value="Penutup">
+                <span class="cb-lbl">V. Penutup</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD 4: Metode & Instruksi -->
+        <div class="card">
+          <div class="card-hd">
+            <span class="card-hd-ico">🔍</span>
+            <span class="card-hd-txt">Metode Analisis &amp; Instruksi Tambahan</span>
+          </div>
+          <div class="card-bd">
+
+            <div class="fg">
+              <label class="lbl" for="metodeAnalisis">Metode Analisis Hukum</label>
+              <select id="metodeAnalisis">
+                <option value="Tanpa Metode">Tanpa Metode Khusus</option>
+                <option value="IRAC">IRAC (Issue – Rule – Application – Conclusion)</option>
+                <option value="FIRAC">FIRAC (Facts – Issue – Rule – Application – Conclusion)</option>
+                <option value="Rasio Decidendi">Rasio Decidendi</option>
+              </select>
+            </div>
+
+            <div class="fg" style="margin-top:14px;">
+              <label class="lbl" for="faktaKasus">
+                Fakta Kasus / Instruksi Tambahan <span class="opt">(opsional)</span>
+              </label>
+              <textarea id="faktaKasus" rows="6"
+                placeholder="Tuliskan fakta kasus, nomor perkara, nama para pihak, atau instruksi spesifik lain yang ingin disertakan dalam prompt..."></textarea>
+            </div>
+
+            <button class="btn-gen" id="btnGenerate" onclick="generatePrompt()">
+              <span class="btn-gen-ico">⚙</span>
+              <span class="btn-gen-txt">Generate Prompt Hukum</span>
+            </button>
+
+          </div>
+        </div>
+
+      </div><!-- /form-col -->
+
+      <!-- ─── OUTPUT PANEL ─── -->
+      <div class="out-panel">
+        <div class="out-card">
+          <div class="out-hd">
+            <div class="out-hd-l">
+              <span class="out-hd-sym">§</span>
+              <span class="out-hd-lbl">Hasil Prompt</span>
+            </div>
+            <span class="out-badge">Output Siap Pakai</span>
+          </div>
+          <div class="out-body">
+            <textarea id="outputPrompt" readonly
+              placeholder="Prompt hukum yang telah dirakit akan muncul di sini setelah Anda menekan tombol 'Generate Prompt Hukum'..."></textarea>
+            <button class="btn-copy" id="btnCopy" onclick="copyToClipboard()">
+              <span>⎘</span>
+              <span id="copyLabel">Salin Prompt ke Clipboard</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /app -->
+  </main>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    LexGen · Legal Prompt Generator &nbsp;|&nbsp;
+    Alat bantu akademis &amp; praktik hukum berbasis AI &nbsp;|&nbsp;
+    Gunakan dengan penuh tanggung jawab profesional.
+  </footer>
+
+  <script>
+    /* ══════════════════════════════════════════════════════
+       UTILITY: Format Tanggal ke Bahasa Indonesia
+    ══════════════════════════════════════════════════════ */
+    function formatTanggalID(str) {
+      if (!str) return '';
+      const bln = [
+        'Januari','Februari','Maret','April','Mei','Juni',
+        'Juli','Agustus','September','Oktober','November','Desember'
+      ];
+      const [y, m, d] = str.split('-');
+      return `${parseInt(d, 10)} ${bln[parseInt(m, 10) - 1]} ${y}`;
+    }
+
+    /* ══════════════════════════════════════════════════════
+       UTILITY: Toast Notification
+    ══════════════════════════════════════════════════════ */
+    let _tTimer = null;
+    function showToast(msg, type) {
+      const el = document.getElementById('toast');
+      el.textContent = (type === 'err' ? '⚠  ' : '✔  ') + msg;
+      el.className   = 'toast' + (type === 'err' ? ' is-err' : '');
+      void el.offsetWidth; // reflow to restart transition
+      el.classList.add('show');
+      clearTimeout(_tTimer);
+      _tTimer = setTimeout(() => el.classList.remove('show'), 3200);
+    }
+
+    /* ══════════════════════════════════════════════════════
+       UTILITY: Field Validation Helpers
+    ══════════════════════════════════════════════════════ */
+    function setErr(id, on) {
+      document.getElementById(id).classList.toggle('has-err', on);
+    }
+
+    function validate() {
+      const j = document.getElementById('jenisTugas').value;
+      const c = document.getElementById('cabangHukum').value;
+      const t = document.getElementById('topik').value.trim();
+      let ok = true;
+      setErr('grp-jenis',  !j); if (!j) ok = false;
+      setErr('grp-cabang', !c); if (!c) ok = false;
+      setErr('grp-topik',  !t); if (!t) ok = false;
+      return ok;
+    }
+
+    /* ══════════════════════════════════════════════════════
+       CORE: Generate Prompt
+    ══════════════════════════════════════════════════════ */
+    function generatePrompt() {
+      if (!validate()) {
+        showToast('Lengkapi bidang yang wajib diisi (bertanda *)', 'err');
+        return;
+      }
+
+      // ── Collect all field values
+      const jenis   = document.getElementById('jenisTugas').value;
+      const cabang  = document.getElementById('cabangHukum').value;
+      const topik   = document.getElementById('topik').value.trim();
+      const tanggal = document.getElementById('tanggal').value;
+      const panjang = document.getElementById('batasPanjang').value.trim();
+      const buku    = document.getElementById('targetBuku').value.trim();
+      const jurnal  = document.getElementById('targetJurnal').value.trim();
+      const metode  = document.getElementById('metodeAnalisis').value;
+      const fakta   = document.getElementById('faktaKasus').value.trim();
+      const sist    = Array.from(
+        document.querySelectorAll('input[name="sistematika"]:checked')
+      ).map(cb => cb.value);
+      const tglID   = formatTanggalID(tanggal);
+
+      const SEP   = '─'.repeat(76);
+      const lines = [];
+
+      /* ── 1. PERSONA UTAMA ─────────────────────────────────────────────────── */
+      lines.push(
+        `Bertindaklah sebagai Konsultan Hukum dan Akademisi Hukum senior yang ahli di bidang ` +
+        `${cabang}. Buatkan ${jenis} yang mendalam, komprehensif, dan memiliki bobot ilmiah ` +
+        `tinggi dengan topik spesifik: "${topik}".`
+      );
+      lines.push('');
+
+      /* ── 2. VALIDITAS TANGGAL & ASAS LEX POSTERIOR ───────────────────────── */
+      if (tanggal) {
+        lines.push('VALIDITAS HUKUM POSITIF & ASAS LEX POSTERIOR');
+        lines.push(SEP);
+        lines.push(
+          `Seluruh peraturan perundang-undangan, dasar hukum, dan instrumen yuridis yang kamu ` +
+          `gunakan sebagai referensi WAJIB merupakan hukum positif yang MASIH BERLAKU secara ` +
+          `sah per tanggal ${tglID}.`
+        );
+        lines.push('');
+        lines.push(
+          `Terapkan asas Lex Posterior Derogat Legi Priori secara ketat. Jika terdapat ketentuan ` +
+          `atau materi muatan yang sama dan diatur dalam dua peraturan yang berbeda (misalnya ` +
+          `Pasal 4 UU No. 2 Tahun 2025 dan Pasal 4 UU No. 8 Tahun 2025), meskipun peraturan ` +
+          `yang lama belum dicabut secara resmi (masih berlaku), kamu WAJIB menggunakan dan ` +
+          `memprioritaskan ketentuan dari peraturan yang PALING BARU (dalam contoh ini: ` +
+          `Pasal 4 UU No. 8 Tahun 2025).`
+        );
+        lines.push('');
+      }
+
+      /* ── 3. PARAMETER PANJANG & REFERENSI ───────────────────────────────── */
+      if (panjang || buku || jurnal) {
+        lines.push('KETENTUAN PANJANG & REFERENSI');
+        lines.push(SEP);
+        if (panjang) {
+          lines.push(`Tugas ini wajib memenuhi ketentuan panjang: ${panjang}.`);
+        }
+        if (buku || jurnal) {
+          lines.push(
+            `Kamu harus menyertakan landasan teori dan kutipan akademik yang kuat dengan ` +
+            `referensi minimal ${buku || '0'} buku hukum dan ${jurnal || '0'} jurnal ` +
+            `ilmiah yang kredibel.`
+          );
+        }
+        lines.push('');
+      }
+
+      /* ── 4. SISTEMATIKA PENULISAN ─────────────────────────────────────────── */
+      if (sist.length > 0) {
+        lines.push('SISTEMATIKA PENULISAN');
+        lines.push(SEP);
+        lines.push('Sistematika penulisan wajib disusun secara runtut mengikuti struktur berikut:');
+        sist.forEach((item, i) => lines.push(`  ${i + 1}. ${item}`));
+        lines.push('');
+      }
+
+      /* ── 5. LOGIKA SPESIFIK CABANG HUKUM ─────────────────────────────────── */
+      if (cabang === 'Hukum Pajak') {
+        lines.push('INSTRUKSI KHUSUS — HUKUM PAJAK');
+        lines.push(SEP);
+        lines.push(
+          `Format penulisan makalah/tugas hukum pajak ini harus dibuat terstruktur per bagian ` +
+          `(A, B, C, D) secara tegas sesuai outline, jangan digabungkan dalam satu narasi ` +
+          `yang mengalir.`
+        );
+        lines.push('');
+      }
+
+      if (cabang === 'Kenotariatan') {
+        lines.push('INSTRUKSI KHUSUS — KENOTARIATAN');
+        lines.push(SEP);
+        lines.push(
+          `Fokuskan riset, analisis, dan pencarian jurisprudensi pada posisi hukum Notaris ` +
+          `sebagai pihak yang bersengketa secara langsung (baik sebagai pihak Penggugat maupun ` +
+          `Tergugat) di pengadilan, bukan sekadar sebagai pembuat akta.`
+        );
+        lines.push('');
+      }
+
+      /* ── 6. METODE ANALISIS ───────────────────────────────────────────────── */
+      if (metode && metode !== 'Tanpa Metode') {
+        lines.push('METODE ANALISIS');
+        lines.push(SEP);
+        lines.push(
+          `Gunakan kerangka berpikir logika hukum dengan metode analisis ${metode} secara ` +
+          `ketat dalam menyusun argumentasi hukum Anda.`
+        );
+        lines.push('');
+      }
+
+      /* ── 7. FAKTA KASUS / INSTRUKSI TAMBAHAN ─────────────────────────────── */
+      if (fakta) {
+        lines.push('FAKTA KASUS & INSTRUKSI TAMBAHAN');
+        lines.push(SEP);
+        lines.push(fakta);
+        lines.push('');
+      }
+
+      /* ── RENDER OUTPUT ────────────────────────────────────────────────────── */
+      document.getElementById('outputPrompt').value = lines.join('\n').trim();
+
+      // Stamp animation on button
+      const btn = document.getElementById('btnGenerate');
+      btn.classList.remove('stamped');
+      void btn.offsetWidth;
+      btn.classList.add('stamped');
+      btn.addEventListener('animationend', () => btn.classList.remove('stamped'), { once: true });
+
+      showToast('Prompt berhasil dirakit! Silakan salin atau periksa hasilnya.', 'ok');
+
+      // On mobile, scroll down to reveal the output panel
+      if (window.innerWidth <= 920) {
+        document.querySelector('.out-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    /* ══════════════════════════════════════════════════════
+       COPY TO CLIPBOARD
+    ══════════════════════════════════════════════════════ */
+    function copyToClipboard() {
+      const ta  = document.getElementById('outputPrompt');
+      const btn = document.getElementById('btnCopy');
+      const lbl = document.getElementById('copyLabel');
+      const txt = ta.value.trim();
+
+      if (!txt) {
+        showToast('Belum ada prompt. Generate terlebih dahulu.', 'err');
+        return;
+      }
+
+      function onCopied() {
+        btn.classList.add('copied');
+        lbl.textContent = '✔ Tersalin!';
+        showToast('Prompt berhasil disalin ke clipboard!', 'ok');
+        setTimeout(() => {
+          btn.classList.remove('copied');
+          lbl.textContent = 'Salin Prompt ke Clipboard';
+        }, 2200);
+      }
+
+      function fallback() {
+        ta.select();
+        ta.setSelectionRange(0, 999999);
+        try {
+          document.execCommand('copy');
+          onCopied();
+        } catch (e) {
+          showToast('Gagal menyalin. Salin secara manual (Ctrl+A → Ctrl+C).', 'err');
+        }
+      }
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(txt).then(onCopied).catch(fallback);
+      } else {
+        fallback();
+      }
+    }
+
+    /* ══════════════════════════════════════════════════════
+       CLEAR VALIDATION ERRORS ON USER INTERACTION
+    ══════════════════════════════════════════════════════ */
+    document.getElementById('jenisTugas').addEventListener('change', () => setErr('grp-jenis',  false));
+    document.getElementById('cabangHukum').addEventListener('change', () => setErr('grp-cabang', false));
+    document.getElementById('topik').addEventListener('input',        () => setErr('grp-topik',  false));
+  </script>
+
+</body>
+</html>
